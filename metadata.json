@@ -1,0 +1,7 @@
+{
+  "name": "LiveContext.fm",
+  "description": "A real-time, interactive AI podcast generator where two hosts, Alex and Jamie, discuss your content and react to your direction live.",
+  "requestFramePermissions": [
+    "microphone"
+  ]
+}
