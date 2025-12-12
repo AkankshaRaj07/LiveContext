@@ -1,4 +1,5 @@
 import React, { useState, useRef, useMemo, useEffect } from 'react';
+import Logo from './Logo';
 
 interface HomeProps {
   onStart: (text: string, media: { name: string; mimeType: string; data: string } | null) => void;
@@ -102,12 +103,7 @@ const Home: React.FC<HomeProps> = ({ onStart }) => {
 
       {/* Header */}
       <header className="relative z-10 flex items-center justify-between px-6 py-6 max-w-7xl mx-auto">
-        <div className="flex items-center gap-3">
-          <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-violet-400 to-emerald-500 flex items-center justify-center shadow-lg shadow-violet-500/20">
-            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path><line x1="12" y1="19" x2="12" y2="23"></line><line x1="8" y1="23" x2="16" y2="23"></line></svg>
-          </div>
-          <span className="text-xl font-bold tracking-tight font-['Space_Grotesk']">LiveContext<span className="text-zinc-500 font-light">.fm</span></span>
-        </div>
+        <Logo size="md" />
         <div className="flex items-center gap-6 text-sm font-medium text-zinc-400">
            {/* Placeholder for About/Github if needed */}
         </div>

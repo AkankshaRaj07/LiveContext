@@ -6,6 +6,7 @@ import Visualizer from './components/Visualizer';
 import Transcript from './components/Transcript';
 import Home from './components/Splash'; // Renamed Splash.tsx acts as Home Screen
 import Intro from './components/Intro';
+import Logo from './components/Logo';
 
 // Simple UUID generator replacement
 const generateId = () => Math.random().toString(36).substr(2, 9);
@@ -418,6 +419,18 @@ const App: React.FC = () => {
     return () => clearInterval(interval);
   }, [isPlaying, isContextSuspended]);
 
+  // Helper to determine status display
+  const getStatus = () => {
+    if (isContextSuspended) return { text: 'PAUSED', color: 'text-amber-500', animate: false };
+    if (isPlaying) return { text: 'ON AIR', color: 'text-rose-500', animate: true };
+    if (isGenerating) return { text: 'GENERATING SCRIPT...', color: 'text-violet-400', animate: true };
+    // If we have script lines but aren't playing, we are buffering audio
+    if (script.length > 0) return { text: 'PROCESSING AUDIO...', color: 'text-violet-400', animate: true };
+    return { text: 'STANDBY', color: 'text-zinc-500', animate: false };
+  };
+
+  const status = getStatus();
+
   // RENDER: Intro Screen
   if (screen === 'intro') {
       return <Intro onComplete={goToHome} />;
@@ -437,12 +450,13 @@ const App: React.FC = () => {
     <div className={`flex flex-col h-screen bg-zinc-950 text-zinc-100 overflow-hidden font-sans transition-transform duration-500 ease-in-out animate-[fadeIn_0.5s]`}>
       {/* Broadcast Header */}
       <header className="flex items-center justify-between px-6 py-4 border-b border-zinc-800 bg-zinc-950/80 backdrop-blur-md z-10">
-        <div className="flex flex-col">
-           <div className="flex items-center gap-3">
-             <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-violet-500 to-emerald-500 animate-pulse"></div>
-             <h1 className="text-xl font-bold tracking-tight font-['Space_Grotesk']">Live Podcast Generation</h1>
+        <div className="flex items-center gap-4">
+           <Logo size="sm" />
+           <div className="h-4 w-px bg-zinc-800"></div>
+           <div className="flex flex-col">
+              <span className="text-sm font-bold text-zinc-200 tracking-tight">Live Podcast Generation</span>
+              <span className="text-[10px] text-zinc-500">Alex & Jamie</span>
            </div>
-           <p className="text-xs text-zinc-500 mt-1 ml-11">Your content is now being converted into a two-host discussion.</p>
         </div>
         
         <div className="flex items-center gap-4">
@@ -472,8 +486,11 @@ const App: React.FC = () => {
            <div className="h-32 border-b border-zinc-800 p-4 flex flex-col justify-center items-center relative overflow-hidden group">
               <div className="absolute inset-0 bg-gradient-to-b from-transparent to-zinc-900/50 z-10 pointer-events-none"></div>
               <Visualizer isPlaying={isPlaying && !isContextSuspended} />
-              <div className="absolute bottom-2 left-4 z-20 text-xs font-mono text-violet-400">
-                {isContextSuspended ? 'PAUSED' : (isPlaying ? 'ON AIR' : 'STANDBY')}
+              <div className={`absolute bottom-2 left-4 z-20 text-xs font-mono flex items-center gap-2 ${status.color} ${status.animate ? 'animate-pulse' : ''}`}>
+                 {status.animate && !isPlaying && !isGenerating && (
+                    <div className="w-2 h-2 bg-current rounded-full animate-bounce"></div>
+                 )}
+                 {status.text}
               </div>
               
               <button 
@@ -578,8 +595,8 @@ const App: React.FC = () => {
           {/* Mobile Visualizer Header */}
           <div className="md:hidden h-16 border-b border-zinc-800 flex items-center justify-center relative bg-zinc-900">
              <Visualizer isPlaying={isPlaying && !isContextSuspended} />
-             <div className="absolute bottom-1 right-2 text-[10px] font-mono text-violet-400 bg-black/50 px-1 rounded">
-                {isContextSuspended ? 'PAUSED' : (isPlaying ? 'ON AIR' : 'STANDBY')}
+             <div className={`absolute bottom-1 right-2 text-[10px] font-mono px-1 rounded flex items-center gap-1 ${status.color} ${status.animate ? 'animate-pulse' : ''}`}>
+                {status.text}
              </div>
           </div>
 
