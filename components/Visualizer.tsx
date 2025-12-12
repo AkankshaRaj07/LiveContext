@@ -29,8 +29,8 @@ const Visualizer: React.FC<VisualizerProps> = ({ isPlaying }) => {
         
         // Gradient color
         const gradient = ctx.createLinearGradient(0, canvas.height - height, 0, canvas.height);
-        gradient.addColorStop(0, '#22d3ee'); // Cyan
-        gradient.addColorStop(1, '#f43f5e'); // Rose
+        gradient.addColorStop(0, '#8b5cf6'); // Violet-500
+        gradient.addColorStop(1, '#10b981'); // Emerald-500
         
         ctx.fillStyle = gradient;
         

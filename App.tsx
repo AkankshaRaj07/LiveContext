@@ -4,11 +4,19 @@ import { generatePodcastScript, generateSpeech } from './services/geminiService'
 import { decode, decodeAudioData } from './services/audioUtils';
 import Visualizer from './components/Visualizer';
 import Transcript from './components/Transcript';
+import Home from './components/Splash'; // Renamed Splash.tsx acts as Home Screen
+import Intro from './components/Intro';
 
 // Simple UUID generator replacement
 const generateId = () => Math.random().toString(36).substr(2, 9);
 
+type AppScreen = 'intro' | 'home' | 'broadcast';
+
 const App: React.FC = () => {
+  // Navigation State
+  const [screen, setScreen] = useState<AppScreen>('intro');
+  const [isTransitioning, setIsTransitioning] = useState(false);
+
   // State
   const [contextInput, setContextInput] = useState('');
   const [producerInput, setProducerInput] = useState('');
@@ -47,6 +55,19 @@ const App: React.FC = () => {
   useEffect(() => {
     scriptRef.current = script;
   }, [script]);
+
+  // Transition Helpers
+  const goToHome = () => {
+      setScreen('home');
+  };
+
+  const goToBroadcast = () => {
+    setIsTransitioning(true);
+    setTimeout(() => {
+        setScreen('broadcast');
+        setIsTransitioning(false);
+    }, 500);
+  };
 
   // Initialize Audio Context
   const initAudio = useCallback(() => {
@@ -111,9 +132,11 @@ const App: React.FC = () => {
   }, []);
 
   // --- Core Logic: Generate Script ---
-  const handleGenerateScript = async (input: string, isProducerInterrupt: boolean) => {
+  // Modified to accept mediaOverride for immediate splash screen start
+  const handleGenerateScript = async (input: string, isProducerInterrupt: boolean, mediaOverride?: any) => {
     // Input is required OR a media attachment is required (for initial context)
-    if (!input.trim() && !mediaAttachment) return;
+    // We check mediaOverride here as well
+    if (!input.trim() && !mediaAttachment && !mediaOverride) return;
     
     initAudio();
 
@@ -137,8 +160,10 @@ const App: React.FC = () => {
     const currentParts: Part[] = [{ text: userMessageText }];
     
     let mediaToSend = undefined;
-    if (!isProducerInterrupt && mediaAttachment) {
-      mediaToSend = { mimeType: mediaAttachment.mimeType, data: mediaAttachment.data };
+    const mediaToUse = mediaOverride || mediaAttachment;
+
+    if (!isProducerInterrupt && mediaToUse) {
+      mediaToSend = { mimeType: mediaToUse.mimeType, data: mediaToUse.data };
       currentParts.unshift({ 
         inlineData: mediaToSend
       });
@@ -187,6 +212,23 @@ const App: React.FC = () => {
       }
     }
   };
+
+  // --- SPLASH START HANDLER ---
+  const handleSplashStart = (startText: string, startMedia: { name: string; mimeType: string; data: string } | null) => {
+    // 1. Initialize Audio immediately on user interaction
+    initAudio();
+    
+    // 2. Set State
+    setContextInput(startText);
+    setMediaAttachment(startMedia);
+    
+    // 3. Transition Logic
+    goToBroadcast();
+
+    // 4. Trigger Generation
+    handleGenerateScript(startText, false, startMedia);
+  };
+
 
   // --- MICROPHONE LOGIC ---
   const toggleRecording = useCallback(() => {
@@ -262,8 +304,6 @@ const App: React.FC = () => {
     const reader = new FileReader();
     reader.onloadend = () => {
       const result = reader.result as string;
-      // result is like "data:video/mp4;base64,AAAA..."
-      // We need to extract the base64 part and the mime type
       const base64Data = result.split(',')[1];
       const mimeType = file.type;
 
@@ -274,8 +314,6 @@ const App: React.FC = () => {
       });
     };
     reader.readAsDataURL(file);
-    
-    // Reset input so same file can be selected again if needed
     event.target.value = '';
   };
 
@@ -302,7 +340,6 @@ const App: React.FC = () => {
         // Generate Audio with throttle delay
         const base64Audio = await generateSpeech(line.text, line.speaker);
         
-        // Throttle
         await new Promise(resolve => setTimeout(resolve, 1000));
         
         if (generationEpochRef.current !== currentEpoch) {
@@ -323,18 +360,13 @@ const App: React.FC = () => {
               buffer: audioBuffer
             });
           }
-        } else {
-           console.warn(`Skipping line ${line.id} due to generation failure.`);
         }
         
-        // Always increment index to move forward, even if audio failed, to avoid stuck loop
         if (generationEpochRef.current === currentEpoch) {
             scriptIndexRef.current += 1;
         }
 
       } catch (err) {
-        console.error("Audio generation error", err);
-        // Error here means something local failed (decoding?), still advance
         if (generationEpochRef.current === currentEpoch) {
           scriptIndexRef.current += 1;
         }
@@ -386,37 +418,48 @@ const App: React.FC = () => {
     return () => clearInterval(interval);
   }, [isPlaying, isContextSuspended]);
 
+  // RENDER: Intro Screen
+  if (screen === 'intro') {
+      return <Intro onComplete={goToHome} />;
+  }
 
+  // RENDER: Home Screen (with slide out effect if transitioning)
+  if (screen === 'home') {
+    return (
+      <div className={`w-full h-full transition-transform duration-500 ease-in-out ${isTransitioning ? '-translate-x-full' : 'translate-x-0'}`}>
+         <Home onStart={handleSplashStart} />
+      </div>
+    );
+  }
+
+  // RENDER: Broadcast Screen
   return (
-    <div className="flex flex-col h-screen bg-zinc-950 text-zinc-100 overflow-hidden font-sans">
-      {/* Header */}
+    <div className={`flex flex-col h-screen bg-zinc-950 text-zinc-100 overflow-hidden font-sans transition-transform duration-500 ease-in-out animate-[fadeIn_0.5s]`}>
+      {/* Broadcast Header */}
       <header className="flex items-center justify-between px-6 py-4 border-b border-zinc-800 bg-zinc-950/80 backdrop-blur-md z-10">
-        <div className="flex items-center gap-3">
-          <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-cyan-500 to-rose-500 animate-pulse"></div>
-          <h1 className="text-xl font-bold tracking-tight">LiveContext<span className="text-zinc-500 font-light">.fm</span></h1>
+        <div className="flex flex-col">
+           <div className="flex items-center gap-3">
+             <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-violet-500 to-emerald-500 animate-pulse"></div>
+             <h1 className="text-xl font-bold tracking-tight font-['Space_Grotesk']">Live Podcast Generation</h1>
+           </div>
+           <p className="text-xs text-zinc-500 mt-1 ml-11">Your content is now being converted into a two-host discussion.</p>
         </div>
+        
         <div className="flex items-center gap-4">
-             {/* Mobile Play/Pause Button */}
-            <button 
-              onClick={togglePlayback}
-              className={`md:hidden p-2 rounded-full transition-all ${isContextSuspended ? 'bg-amber-500/10 text-amber-500' : 'bg-cyan-500/10 text-cyan-500'}`}
-              title={isContextSuspended ? "Resume" : "Pause"}
-            >
-              {isContextSuspended ? (
-                 <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
-              ) : (
-                 <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="6" y="4" width="4" height="16"></rect><rect x="14" y="4" width="4" height="16"></rect></svg>
-              )}
-            </button>
-
-            <div className="hidden md:flex items-center gap-4 text-xs font-mono text-zinc-500">
-              <div className="flex items-center gap-2">
-                <span className="w-2 h-2 rounded-full bg-cyan-500"></span> Alex (Host)
-              </div>
-              <div className="flex items-center gap-2">
-                <span className="w-2 h-2 rounded-full bg-rose-500"></span> Jamie (Tech)
-              </div>
-            </div>
+             {/* Progress Animation */}
+             {isGenerating && (
+                <div className="hidden md:flex items-center gap-1 text-xs font-mono text-violet-400">
+                    GENERATING
+                    <span className="animate-[pulse_1s_infinite]">.</span>
+                    <span className="animate-[pulse_1.2s_infinite]">.</span>
+                    <span className="animate-[pulse_1.4s_infinite]">.</span>
+                </div>
+             )}
+             
+             {/* Back Button */}
+             <button onClick={() => setScreen('home')} className="text-zinc-500 hover:text-white transition-colors">
+                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+             </button>
         </div>
       </header>
 
@@ -429,13 +472,13 @@ const App: React.FC = () => {
            <div className="h-32 border-b border-zinc-800 p-4 flex flex-col justify-center items-center relative overflow-hidden group">
               <div className="absolute inset-0 bg-gradient-to-b from-transparent to-zinc-900/50 z-10 pointer-events-none"></div>
               <Visualizer isPlaying={isPlaying && !isContextSuspended} />
-              <div className="absolute bottom-2 left-4 z-20 text-xs font-mono text-cyan-400">
+              <div className="absolute bottom-2 left-4 z-20 text-xs font-mono text-violet-400">
                 {isContextSuspended ? 'PAUSED' : (isPlaying ? 'ON AIR' : 'STANDBY')}
               </div>
               
               <button 
                 onClick={togglePlayback}
-                className={`absolute top-2 right-2 z-30 p-2 rounded-full transition-all ${isContextSuspended ? 'bg-amber-500 text-zinc-900 opacity-100' : 'bg-cyan-500/20 text-cyan-500 opacity-0 group-hover:opacity-100 hover:bg-cyan-500 hover:text-white'}`}
+                className={`absolute top-2 right-2 z-30 p-2 rounded-full transition-all ${isContextSuspended ? 'bg-amber-500 text-zinc-900 opacity-100' : 'bg-violet-500/20 text-violet-500 opacity-0 group-hover:opacity-100 hover:bg-violet-500 hover:text-white'}`}
                 title={isContextSuspended ? "Resume Broadcast" : "Pause Broadcast"}
               >
                 {isContextSuspended ? (
@@ -453,7 +496,7 @@ const App: React.FC = () => {
                     <label className="text-xs font-semibold text-zinc-400 uppercase tracking-wider">Source Material</label>
                     <button 
                         onClick={() => fileInputRef.current?.click()}
-                        className="text-xs text-cyan-500 hover:text-cyan-400 flex items-center gap-1"
+                        className="text-xs text-violet-500 hover:text-violet-400 flex items-center gap-1"
                     >
                         <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"></path></svg>
                         Attach Media
@@ -491,7 +534,7 @@ const App: React.FC = () => {
                           href={source.uri} 
                           target="_blank" 
                           rel="noopener noreferrer"
-                          className="block text-xs text-cyan-600 hover:text-cyan-400 truncate underline"
+                          className="block text-xs text-violet-600 hover:text-violet-400 truncate underline"
                         >
                           {source.title || source.uri}
                         </a>
@@ -501,7 +544,7 @@ const App: React.FC = () => {
                 )}
 
                 <textarea 
-                  className="w-full h-48 bg-zinc-900 border border-zinc-700 rounded-lg p-3 text-sm focus:outline-none focus:ring-2 focus:ring-cyan-500/50 resize-none placeholder-zinc-600 transition-all"
+                  className="w-full h-48 bg-zinc-900 border border-zinc-700 rounded-lg p-3 text-sm focus:outline-none focus:ring-2 focus:ring-violet-500/50 resize-none placeholder-zinc-600 transition-all"
                   placeholder="Paste article text, YouTube link, or upload a PDF/Video..."
                   value={contextInput}
                   onChange={(e) => setContextInput(e.target.value)}
@@ -535,7 +578,7 @@ const App: React.FC = () => {
           {/* Mobile Visualizer Header */}
           <div className="md:hidden h-16 border-b border-zinc-800 flex items-center justify-center relative bg-zinc-900">
              <Visualizer isPlaying={isPlaying && !isContextSuspended} />
-             <div className="absolute bottom-1 right-2 text-[10px] font-mono text-cyan-400 bg-black/50 px-1 rounded">
+             <div className="absolute bottom-1 right-2 text-[10px] font-mono text-violet-400 bg-black/50 px-1 rounded">
                 {isContextSuspended ? 'PAUSED' : (isPlaying ? 'ON AIR' : 'STANDBY')}
              </div>
           </div>
@@ -553,7 +596,7 @@ const App: React.FC = () => {
                 {/* Play/Pause Button in Bar */}
                 <button
                     onClick={togglePlayback}
-                    className={`bg-zinc-800 border border-zinc-700 font-bold px-3 rounded-lg transition-colors flex items-center justify-center ${isContextSuspended ? 'text-amber-500 border-amber-500/50 hover:bg-amber-900/20' : 'text-zinc-400 hover:text-cyan-400 hover:border-cyan-800'}`}
+                    className={`bg-zinc-800 border border-zinc-700 font-bold px-3 rounded-lg transition-colors flex items-center justify-center ${isContextSuspended ? 'text-amber-500 border-amber-500/50 hover:bg-amber-900/20' : 'text-zinc-400 hover:text-violet-400 hover:border-violet-800'}`}
                     title={isContextSuspended ? "Resume" : "Pause"}
                 >
                    {isContextSuspended ? (
