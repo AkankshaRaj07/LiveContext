@@ -41,27 +41,27 @@ const Transcript: React.FC<TranscriptProps> = ({ lines, currentPlayingId }) => {
               className={`
                 max-w-[85%] md:max-w-[70%] rounded-2xl p-5 shadow-lg border relative transition-all duration-500
                 ${isAlex 
-                  ? 'bg-zinc-900/80 border-violet-900/30 text-zinc-100 rounded-tl-sm' 
-                  : 'bg-zinc-900/80 border-emerald-900/30 text-zinc-100 rounded-tr-sm'
+                  ? 'bg-zinc-900/80 border-indigo-900/30 text-zinc-100 rounded-tl-sm' 
+                  : 'bg-zinc-900/80 border-rose-900/30 text-zinc-100 rounded-tr-sm'
                 }
                 ${isPlaying 
                   ? 'scale-105 ring-1 shadow-2xl z-10 opacity-100' 
                   : 'opacity-60 grayscale-[0.5] hover:opacity-100 hover:grayscale-0 hover:scale-[1.01]'
                 }
-                ${isPlaying && isAlex ? 'ring-violet-500/50 shadow-violet-900/20' : ''}
-                ${isPlaying && !isAlex ? 'ring-emerald-500/50 shadow-emerald-900/20' : ''}
+                ${isPlaying && isAlex ? 'ring-indigo-500/50 shadow-indigo-900/20' : ''}
+                ${isPlaying && !isAlex ? 'ring-rose-500/50 shadow-rose-900/20' : ''}
               `}
             >
               <div className="flex items-center gap-2 mb-2 text-[10px] font-black uppercase tracking-widest opacity-70">
                 {isAlex ? (
                   <>
-                    <span className={`w-2 h-2 rounded-full bg-violet-500 ${isPlaying ? 'animate-pulse' : ''}`}></span>
-                    <span className="text-violet-300">Alex</span>
+                    <span className={`w-2 h-2 rounded-full bg-indigo-500 ${isPlaying ? 'animate-pulse' : ''}`}></span>
+                    <span className="text-indigo-300">Alex</span>
                   </>
                 ) : (
                   <>
-                    <span className="text-emerald-300">Jamie</span>
-                    <span className={`w-2 h-2 rounded-full bg-emerald-500 ${isPlaying ? 'animate-pulse' : ''}`}></span>
+                    <span className="text-rose-300">Jamie</span>
+                    <span className={`w-2 h-2 rounded-full bg-rose-500 ${isPlaying ? 'animate-pulse' : ''}`}></span>
                   </>
                 )}
               </div>

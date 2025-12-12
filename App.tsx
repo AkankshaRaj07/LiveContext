@@ -423,9 +423,9 @@ const App: React.FC = () => {
   const getStatus = () => {
     if (isContextSuspended) return { text: 'PAUSED', color: 'text-amber-500', animate: false };
     if (isPlaying) return { text: 'ON AIR', color: 'text-rose-500', animate: true };
-    if (isGenerating) return { text: 'GENERATING SCRIPT...', color: 'text-violet-400', animate: true };
+    if (isGenerating) return { text: 'GENERATING SCRIPT...', color: 'text-indigo-400', animate: true };
     // If we have script lines but aren't playing, we are buffering audio
-    if (script.length > 0) return { text: 'PROCESSING AUDIO...', color: 'text-violet-400', animate: true };
+    if (script.length > 0) return { text: 'PROCESSING AUDIO...', color: 'text-indigo-400', animate: true };
     return { text: 'STANDBY', color: 'text-zinc-500', animate: false };
   };
 
@@ -462,7 +462,7 @@ const App: React.FC = () => {
         <div className="flex items-center gap-4">
              {/* Progress Animation */}
              {isGenerating && (
-                <div className="hidden md:flex items-center gap-1 text-xs font-mono text-violet-400">
+                <div className="hidden md:flex items-center gap-1 text-xs font-mono text-indigo-400">
                     GENERATING
                     <span className="animate-[pulse_1s_infinite]">.</span>
                     <span className="animate-[pulse_1.2s_infinite]">.</span>
@@ -495,7 +495,7 @@ const App: React.FC = () => {
               
               <button 
                 onClick={togglePlayback}
-                className={`absolute top-2 right-2 z-30 p-2 rounded-full transition-all ${isContextSuspended ? 'bg-amber-500 text-zinc-900 opacity-100' : 'bg-violet-500/20 text-violet-500 opacity-0 group-hover:opacity-100 hover:bg-violet-500 hover:text-white'}`}
+                className={`absolute top-2 right-2 z-30 p-2 rounded-full transition-all ${isContextSuspended ? 'bg-amber-500 text-zinc-900 opacity-100' : 'bg-indigo-500/20 text-indigo-500 opacity-0 group-hover:opacity-100 hover:bg-indigo-500 hover:text-white'}`}
                 title={isContextSuspended ? "Resume Broadcast" : "Pause Broadcast"}
               >
                 {isContextSuspended ? (
@@ -513,7 +513,7 @@ const App: React.FC = () => {
                     <label className="text-xs font-semibold text-zinc-400 uppercase tracking-wider">Source Material</label>
                     <button 
                         onClick={() => fileInputRef.current?.click()}
-                        className="text-xs text-violet-500 hover:text-violet-400 flex items-center gap-1"
+                        className="text-xs text-indigo-500 hover:text-indigo-400 flex items-center gap-1"
                     >
                         <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"></path></svg>
                         Attach Media
@@ -551,7 +551,7 @@ const App: React.FC = () => {
                           href={source.uri} 
                           target="_blank" 
                           rel="noopener noreferrer"
-                          className="block text-xs text-violet-600 hover:text-violet-400 truncate underline"
+                          className="block text-xs text-indigo-600 hover:text-indigo-400 truncate underline"
                         >
                           {source.title || source.uri}
                         </a>
@@ -561,7 +561,7 @@ const App: React.FC = () => {
                 )}
 
                 <textarea 
-                  className="w-full h-48 bg-zinc-900 border border-zinc-700 rounded-lg p-3 text-sm focus:outline-none focus:ring-2 focus:ring-violet-500/50 resize-none placeholder-zinc-600 transition-all"
+                  className="w-full h-48 bg-zinc-900 border border-zinc-700 rounded-lg p-3 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/50 resize-none placeholder-zinc-600 transition-all"
                   placeholder="Paste article text, YouTube link, or upload a PDF/Video..."
                   value={contextInput}
                   onChange={(e) => setContextInput(e.target.value)}
@@ -613,7 +613,7 @@ const App: React.FC = () => {
                 {/* Play/Pause Button in Bar */}
                 <button
                     onClick={togglePlayback}
-                    className={`bg-zinc-800 border border-zinc-700 font-bold px-3 rounded-lg transition-colors flex items-center justify-center ${isContextSuspended ? 'text-amber-500 border-amber-500/50 hover:bg-amber-900/20' : 'text-zinc-400 hover:text-violet-400 hover:border-violet-800'}`}
+                    className={`bg-zinc-800 border border-zinc-700 font-bold px-3 rounded-lg transition-colors flex items-center justify-center ${isContextSuspended ? 'text-amber-500 border-amber-500/50 hover:bg-amber-900/20' : 'text-zinc-400 hover:text-indigo-400 hover:border-indigo-800'}`}
                     title={isContextSuspended ? "Resume" : "Pause"}
                 >
                    {isContextSuspended ? (
